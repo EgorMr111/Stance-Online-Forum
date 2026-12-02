@@ -28,14 +28,14 @@ async function init(){
  await pool.query("CREATE INDEX IF NOT EXISTS posts_topic_created_idx ON posts(topic_id,created_at ASC)");
  const seeds=[["news","Новости проекта","Важные объявления и обновления STANCE ONLINE.","📢",1],["general","Общий раздел","Общение игроков, вопросы и обсуждения.","💬",2],["guides","Помощь и гайды","Инструкции, советы и полезные материалы.","📚",3],["complaints","Жалобы","Жалобы на игроков и разбор ситуаций.","⚖️",4],["ideas","Предложения","Идеи по улучшению проекта.","💡",5],["factions","Организации","Государственные и частные организации.","🏛️",6],["market","Рынок","Игровые объявления и торговля.","🛒",7],["technical","Техническая поддержка","Ошибки клиента, лаунчера и подключение.","🛠️",8]];
  for(const s of seeds)await pool.query("INSERT INTO categories(slug,name,description,icon,sort_order) VALUES($1,$2,$3,$4,$5) ON CONFLICT(slug) DO NOTHING",s);
- if(process.env.ADMIN_USERNAME&&process.env.ADMIN_PASSWORD&&process.env.ADMIN_PASSWORD.length>=10){
+ if(process.env.ADMIN_USERNAME&&process.env.ADMIN_PASSWORD&&process.env.ADMIN_PASSWORD.length>=8){
   const name=process.env.ADMIN_USERNAME.trim(),key=name.toLowerCase();
   if(/^[a-z0-9_]{3,24}$/.test(key)){
    const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);
    await pool.query("INSERT INTO users(username,username_key,password_hash,role) VALUES($1,$2,$3,'admin') ON CONFLICT(username_key) DO UPDATE SET username=EXCLUDED.username,password_hash=EXCLUDED.password_hash,role='admin'",[name,key,hash]);
    console.log("Administrator account verified and synchronized from environment.");
   }else{console.error("ADMIN_USERNAME must be 3-24 characters: lowercase letters, numbers, underscore.");}
- }else{console.warn("ADMIN_USERNAME/ADMIN_PASSWORD missing or ADMIN_PASSWORD is shorter than 10 characters; admin account was not synchronized.");}
+ }else{console.warn("ADMIN_USERNAME/ADMIN_PASSWORD missing or ADMIN_PASSWORD is shorter than 8 characters; admin account was not synchronized.");}
 }
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");res.json({ok:true})}catch{res.status(503).json({ok:false})}});
 app.get("/api/me",(req,res)=>res.json({user:req.session.user||null}));
