@@ -3,7 +3,7 @@ services:
     name: stance-online-crmp-forum
     runtime: node
     plan: free
-    region: frankfurt
+    region: oregon
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
@@ -11,18 +11,10 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: stance-forum-db
-          property: connectionString
+        sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: ADMIN_USERNAME
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-databases:
-  - name: stance-forum-db
-    databaseName: stance_forum
-    user: stance_forum_user
-    plan: free
-    region: frankfurt
