@@ -8,7 +8,7 @@ const rateLimit=require("express-rate-limit");
 const path=require("path");
 const app=express(), production=process.env.NODE_ENV==="production", port=Number(process.env.PORT||3000);
 if(!process.env.DATABASE_URL||!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32){console.error("Set DATABASE_URL and SESSION_SECRET (32+ characters).");process.exit(1)}
-const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:production?{rejectUnauthorized:false}:false,max:10});
+const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:production?{rejectUnauthorized:false}:false,options:"-c search_path=stance_forum",max:10});
 app.disable("x-powered-by");app.set("trust proxy",1);
 app.use(helmet({crossOriginEmbedderPolicy:false}));app.use(express.json({limit:"32kb"}));
 app.use(session({store:new PgSession({pool,tableName:"user_sessions",createTableIfMissing:true}),name:"stance.sid",secret:process.env.SESSION_SECRET,resave:false,saveUninitialized:false,cookie:{httpOnly:true,secure:production,sameSite:"lax",maxAge:1209600000}}));
@@ -19,6 +19,7 @@ const auth=(req,res,next)=>req.session.user?next():res.status(401).json({error:"
 const admin=(req,res,next)=>req.session.user?.role==="admin"?next():res.status(403).json({error:"Недостаточно прав."});
 const userView=u=>({id:u.id,username:u.username,role:u.role,createdAt:u.created_at});
 async function init(){
+ await pool.query("CREATE SCHEMA IF NOT EXISTS stance_forum");
  await pool.query("CREATE TABLE IF NOT EXISTS users(id BIGSERIAL PRIMARY KEY,username VARCHAR(24) NOT NULL,username_key VARCHAR(24) UNIQUE NOT NULL,password_hash TEXT NOT NULL,role VARCHAR(12) NOT NULL DEFAULT 'user' CHECK(role IN ('user','admin')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
  await pool.query("CREATE TABLE IF NOT EXISTS categories(id BIGSERIAL PRIMARY KEY,slug VARCHAR(40) UNIQUE NOT NULL,name VARCHAR(60) NOT NULL,description VARCHAR(180) NOT NULL,icon VARCHAR(12) NOT NULL,sort_order INTEGER NOT NULL)");
  await pool.query("CREATE TABLE IF NOT EXISTS topics(id BIGSERIAL PRIMARY KEY,category_id BIGINT NOT NULL REFERENCES categories(id),author_id BIGINT NOT NULL REFERENCES users(id),title VARCHAR(100) NOT NULL,body TEXT NOT NULL,is_pinned BOOLEAN NOT NULL DEFAULT FALSE,is_locked BOOLEAN NOT NULL DEFAULT FALSE,views INTEGER NOT NULL DEFAULT 0,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
