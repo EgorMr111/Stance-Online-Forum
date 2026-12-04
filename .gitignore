@@ -1,0 +1,5 @@
+﻿.env
+*.zip
+*.patch
+node_modules/
+__pycache__/
